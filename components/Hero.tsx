@@ -216,18 +216,17 @@ export function Hero() {
           /* The supplied banner already contains the brand name and icons,
              so it is shown on its own; the heading stays for search engines and screen readers. */
           <>
-            {/* blurred copy of the photo fills the sides so it reads as a full-width banner */}
-            <Image src={photo} alt="" aria-hidden="true" fill sizes="100vw" className="scale-125 object-cover blur-xl" />
-            <div className="absolute inset-0 bg-white/10" />
-            <Image
-              src={photo}
-              alt="Baltistan Technology – clean energy, renewable solutions and smart technologies in Baltistan"
-              width={702}
-              height={325}
-              priority
-              sizes="(min-width: 900px) 820px, 100vw"
-              className="relative mx-auto block h-auto w-full max-w-[820px]"
-            />
+            {/* Full-width banner; height is limited by cropping the empty sky/foreground, not the text. */}
+            <div className="relative aspect-[10/4.2] w-full sm:aspect-auto sm:h-[32vh] sm:min-h-[170px] sm:max-h-[380px]">
+              <Image
+                src={photo}
+                alt="Baltistan Technology – clean energy, renewable solutions and smart technologies in Baltistan"
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover object-[50%_15%]"
+              />
+            </div>
             <h1 className="sr-only">{site.name}</h1>
             <p className="sr-only">{site.tagline}</p>
           </>
