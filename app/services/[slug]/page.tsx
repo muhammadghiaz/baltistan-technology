@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { ServiceIcon } from "@/components/ServiceIcon";
-import { Scene } from "@/components/Scenes";
+import { CardBackdrop } from "@/components/CardBackdrop";
 import { getService, services } from "@/lib/services";
 
 export const dynamicParams = false;
@@ -37,7 +37,7 @@ export default async function ServicePage({ params }: Props) {
       <PageHeader title={service.title} subtitle={service.tagline} />
       <div className="mx-auto grid max-w-7xl gap-8 px-4 pb-14 sm:px-6 lg:grid-cols-5 lg:gap-12 lg:px-8">
         <div className="relative isolate aspect-[16/10] overflow-hidden rounded-2xl bg-navy shadow-lg shadow-navy/15 lg:col-span-2 lg:aspect-auto lg:min-h-[320px]">
-          <Scene slug={service.slug} />
+          <CardBackdrop slug={service.slug} />
           <div className="absolute inset-0 bg-navy-deep/30" />
           <div className="relative flex h-full items-center justify-center text-white">
             <ServiceIcon slug={service.slug} className="h-20 w-20 drop-shadow" />

@@ -1,84 +1,226 @@
+import Image from "next/image";
+import { findPhoto } from "@/lib/photos";
 import { site } from "@/lib/site";
 
-/** Panoramic Skardu-style mountain banner, drawn as lightweight SVG. */
+/* ---------- procedural mountain art (deterministic, lightweight SVG) ---------- */
+
+function rng(seed: number) {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+type Peak = { x: number; y: number; w: number };
+
+/** Jagged ridge line through the peaks, plus lit/shadow facets and a snow cap per peak. */
+function buildRange(peaks: Peak[], base: number, seed: number, snowLine: number) {
+  const r = rng(seed);
+  const pts: [number, number][] = [[-40, base]];
+  const facets: string[] = [];
+  const snowLit: string[] = [];
+  const snowShade: string[] = [];
+
+  peaks.forEach((p, i) => {
+    const prev = peaks[i - 1];
+    const startX = prev ? prev.x : -40;
+    const startY = prev ? prev.y : base - 40;
+    // jagged descent between previous peak and this one (saddle)
+    const saddleX = (startX + p.x) / 2 + (r() - 0.5) * 30;
+    const saddleY = Math.max(startY, p.y) + (base - Math.max(startY, p.y)) * (0.25 + r() * 0.25);
+    pts.push([saddleX, saddleY]);
+    pts.push([p.x - p.w * 0.18 + (r() - 0.5) * 8, p.y + (base - p.y) * 0.12]);
+    pts.push([p.x, p.y]);
+
+    // shadow face (right side), irregular edge
+    const h = base - p.y;
+    facets.push(
+      `M${p.x} ${p.y} L${p.x + p.w * 0.1} ${p.y + h * 0.18} L${p.x + p.w * 0.02} ${p.y + h * 0.34} L${p.x + p.w * 0.16} ${p.y + h * 0.52} L${p.x + p.w * 0.08} ${p.y + h * 0.75} L${p.x + p.w * 0.3} ${base} L${p.x + p.w * 0.9} ${base} L${p.x + p.w * 0.7} ${p.y + h * 0.5} L${p.x + p.w * 0.35} ${p.y + h * 0.22}Z`
+    );
+
+    // snow caps: only above the snow line
+    const sh = Math.max(0, snowLine - p.y);
+    if (sh > 6) {
+      const L = p.x - p.w * 0.34;
+      const R = p.x + p.w * 0.34;
+      const d = sh * 0.9;
+      const zig = [
+        [L + 4, p.y + d * 0.9],
+        [L + p.w * 0.1, p.y + d * 0.55],
+        [p.x - p.w * 0.12, p.y + d * 0.85],
+        [p.x, p.y + d * 0.5],
+        [p.x + p.w * 0.1, p.y + d],
+        [p.x + p.w * 0.2, p.y + d * 0.6],
+        [R, p.y + d * 0.95],
+      ];
+      snowLit.push(`M${p.x} ${p.y} L${L} ${p.y + d} ${zig.map(([a, b]) => `L${a} ${b}`).join(" ")} L${p.x} ${p.y}Z`);
+      snowShade.push(
+        `M${p.x} ${p.y} L${p.x + p.w * 0.1} ${p.y + d * 0.35} L${p.x + p.w * 0.04} ${p.y + d * 0.6} L${p.x + p.w * 0.22} ${p.y + d * 0.55} L${p.x + p.w * 0.3} ${p.y + d * 0.9}Z`
+      );
+    }
+  });
+  pts.push([peaks[peaks.length - 1].x + 140, base - 30]);
+  pts.push([1480, base]);
+  const ridge = `M${pts.map(([a, b]) => `${a.toFixed(1)} ${b.toFixed(1)}`).join(" L")} L1480 460 L-40 460Z`;
+  return { ridge, facets: facets.join(" "), snowLit: snowLit.join(" "), snowShade: snowShade.join(" ") };
+}
+
+const far = buildRange(
+  [
+    { x: 150, y: 215, w: 150 }, { x: 380, y: 180, w: 170 }, { x: 610, y: 205, w: 150 },
+    { x: 860, y: 150, w: 190 }, { x: 1110, y: 190, w: 160 }, { x: 1330, y: 140, w: 180 },
+  ],
+  300, 11, 235
+);
+const mid = buildRange(
+  [
+    { x: 260, y: 270, w: 190 }, { x: 560, y: 235, w: 210 }, { x: 800, y: 205, w: 190 },
+    { x: 1010, y: 125, w: 250 }, { x: 1230, y: 175, w: 200 }, { x: 1400, y: 95, w: 260 },
+  ],
+  345, 29, 250
+);
+
 function Panorama() {
+  const grain = "ridge-grain";
   return (
-    <svg
-      viewBox="0 0 1440 400"
-      preserveAspectRatio="xMidYMax slice"
-      className="absolute inset-0 h-full w-full"
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
       <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#6fb3f5" />
-          <stop offset=".55" stopColor="#bfe0fb" />
-          <stop offset="1" stopColor="#eef7ff" />
+          <stop offset="0" stopColor="#1f7fe0" />
+          <stop offset=".4" stopColor="#64b0f4" />
+          <stop offset=".75" stopColor="#b9dcfa" />
+          <stop offset="1" stopColor="#eaf5ff" />
         </linearGradient>
-        <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#8aa6cc" />
-          <stop offset="1" stopColor="#b9cde6" />
+        <radialGradient id="sun" cx=".8" cy=".18" r=".55">
+          <stop offset="0" stopColor="#fff7dc" stopOpacity=".95" />
+          <stop offset=".35" stopColor="#fff2c8" stopOpacity=".35" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="farRock" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#9db6d6" />
+          <stop offset="1" stopColor="#cfe0f2" />
         </linearGradient>
-        <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#5d7aa8" />
-          <stop offset="1" stopColor="#8aa3c8" />
+        <linearGradient id="midRock" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#7893bd" />
+          <stop offset=".6" stopColor="#6a82ad" />
+          <stop offset="1" stopColor="#9db4d3" />
         </linearGradient>
-        <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#fff" stopOpacity=".92" />
-          <stop offset=".45" stopColor="#fff" stopOpacity=".55" />
-          <stop offset=".75" stopColor="#fff" stopOpacity="0" />
+        <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#eaf4ff" stopOpacity=".85" />
         </linearGradient>
+        <linearGradient id="field" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#9bb97c" />
+          <stop offset="1" stopColor="#5f8f4a" />
+        </linearGradient>
+        <linearGradient id="field2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6e9a55" />
+          <stop offset="1" stopColor="#3f7a3a" />
+        </linearGradient>
+        <linearGradient id="textFade" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#fff" stopOpacity=".88" />
+          <stop offset=".4" stopColor="#fff" stopOpacity=".45" />
+          <stop offset=".7" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <filter id={grain} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".9 .5" numOctaves="2" seed="4" result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 .1  0 0 0 0 .15  0 0 0 0 .3  0 0 0 .5 -.12" />
+          <feComposite in2="SourceGraphic" operator="in" />
+        </filter>
+        <filter id="soft"><feGaussianBlur stdDeviation="14" /></filter>
+        <filter id="blur2"><feGaussianBlur stdDeviation="2" /></filter>
       </defs>
 
-      <rect width="1440" height="400" fill="url(#sky)" />
-      {/* clouds */}
-      <g fill="#fff" opacity=".85">
-        <ellipse cx="560" cy="70" rx="70" ry="14" />
-        <ellipse cx="610" cy="60" rx="50" ry="12" />
-        <ellipse cx="980" cy="48" rx="90" ry="12" />
-        <ellipse cx="1300" cy="95" rx="70" ry="10" />
+      <rect width="1440" height="420" fill="url(#sky)" />
+      <rect width="1440" height="420" fill="url(#sun)" />
+
+      {/* soft clouds */}
+      <g fill="#fff" filter="url(#soft)" opacity=".9">
+        <ellipse cx="520" cy="70" rx="120" ry="16" />
+        <ellipse cx="640" cy="52" rx="80" ry="12" />
+        <ellipse cx="1040" cy="48" rx="140" ry="14" />
+        <ellipse cx="1330" cy="92" rx="100" ry="12" />
+        <ellipse cx="260" cy="130" rx="90" ry="10" />
       </g>
 
       {/* far range */}
-      <path d="M0 250 120 215 210 235 330 190 450 235 560 200 700 245 820 160 930 215 1040 130 1160 190 1270 120 1440 205V400H0Z" fill="url(#far)" />
-      <path d="M820 160 790 181 802 178 810 190 822 180 836 192 860 180Z M1040 130 1008 155 1020 152 1028 164 1040 154 1052 166 1080 150Z M1270 120 1240 139 1252 136 1260 148 1272 138 1284 150 1310 140Z" fill="#fff" opacity=".95" />
+      <path d={far.ridge} fill="url(#farRock)" />
+      <path d={far.facets} fill="#6f8db6" opacity=".38" />
+      <path d={far.snowLit} fill="#fff" opacity=".95" />
+      <path d={far.snowShade} fill="#c4d6ee" opacity=".9" />
+      <rect y="150" width="1440" height="200" fill="url(#haze)" />
 
-      {/* main range */}
-      <path d="M0 290 90 250 170 275 300 215 420 270 540 225 660 285 780 220 900 160 1010 235 1120 150 1230 215 1340 135 1440 190V400H0Z" fill="url(#mid)" />
-      <path d="M900 160 868 176 880 172 890 182 900 174 912 186 936 185Z M1120 150 1090 173 1102 170 1110 181 1122 172 1134 184 1160 174Z M1340 135 1300 164 1314 160 1322 172 1336 162 1350 176 1385 160Z" fill="#fff" />
-      <path d="M900 160 936 185 1010 235 960 215 930 190Z M1120 150 1160 174 1230 215 1180 195 1150 175Z M1340 135 1385 160 1440 190 1400 175 1370 155Z" fill="#3f5a86" opacity=".28" />
+      {/* mid range */}
+      <path d={mid.ridge} fill="url(#midRock)" />
+      <path d={mid.ridge} fill="#fff" filter={`url(#${grain})`} opacity=".55" />
+      <path d={mid.facets} fill="#2f4a7c" opacity=".42" />
+      <path d={mid.snowLit} fill="#fff" />
+      <path d={mid.snowShade} fill="#b7cae6" />
+      {/* glacier streaks */}
+      <g stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".55" fill="none">
+        <path d="M1010 190 1000 250M1028 200 1030 262M1400 160 1388 240M1415 170 1420 250M800 250 796 290" />
+      </g>
+      <rect y="250" width="1440" height="130" fill="url(#haze)" />
 
-      {/* foothills + valley */}
-      <path d="M0 330 140 300 300 322 480 296 660 326 860 300 1060 328 1250 300 1440 322V400H0Z" fill="#7a9a6a" />
-      <path d="M0 352 200 334 420 350 650 332 880 352 1110 334 1330 350 1440 342V400H0Z" fill="#5f8a4f" />
+      {/* foothills */}
+      <path d="M-20 350 140 318 300 338 470 312 640 336 820 314 1010 340 1200 316 1460 340V430H-20Z" fill="url(#field)" />
+      {/* river */}
+      <path d="M-20 372C220 356 420 384 700 366S1180 352 1460 372" fill="none" stroke="#9fd0f2" strokeWidth="7" opacity=".9" />
+      <path d="M-20 374C220 358 420 386 700 368S1180 354 1460 374" fill="none" stroke="#fff" strokeWidth="1.5" opacity=".6" />
+      <path d="M-20 388 220 372 480 392 760 374 1040 394 1280 376 1460 390V430H-20Z" fill="url(#field2)" />
 
-      {/* settlement */}
-      <g fill="#e8e4da" opacity=".95">
-        {Array.from({ length: 34 }).map((_, i) => {
-          const x = 520 + i * 26 + ((i * 37) % 11);
-          const y = 342 + ((i * 13) % 14);
-          return <rect key={i} x={x} y={y} width={12 + (i % 3) * 3} height={8 + (i % 2) * 3} />;
+      {/* village */}
+      <g>
+        {Array.from({ length: 46 }).map((_, i) => {
+          const q = rng(i * 7 + 3);
+          const x = 330 + i * 21 + q() * 10;
+          const y = 336 + Math.sin(i * 0.6) * 4 + q() * 6;
+          const w = 11 + q() * 8;
+          const h = 7 + q() * 6;
+          const roof = ["#c9553c", "#9a3d2e", "#7d8aa0", "#d98a4a"][i % 4];
+          return (
+            <g key={i}>
+              <rect x={x} y={y} width={w} height={h} fill="#f1ece0" />
+              <path d={`M${x - 1} ${y} L${x + w / 2} ${y - 5} L${x + w + 1} ${y}Z`} fill={roof} />
+            </g>
+          );
         })}
       </g>
-      {/* trees */}
-      <g fill="#2f6b3a">
-        {[30, 70, 110, 150, 1290, 1330, 1370, 1410].map((x, i) => (
-          <path key={x} d={`M${x} 400 ${x + 9} ${352 - (i % 3) * 8} ${x + 18} 400Z`} />
-        ))}
+
+      {/* poplars & trees */}
+      <g>
+        {Array.from({ length: 60 }).map((_, i) => {
+          const q = rng(i * 13 + 5);
+          const x = (i / 60) * 1500 - 20 + q() * 16;
+          const y = 376 + q() * 30;
+          const tall = 20 + q() * 26;
+          const c = ["#2c6a35", "#37803f", "#235a2d"][i % 3];
+          return <path key={i} d={`M${x} ${y} Q${x - 5} ${y - tall * 0.5} ${x} ${y - tall} Q${x + 5} ${y - tall * 0.5} ${x} ${y}Z`} fill={c} />;
+        })}
       </g>
 
-      {/* readability veil behind the heading */}
-      <rect width="1440" height="400" fill="url(#fade)" />
+      <rect width="1440" height="420" fill="url(#textFade)" />
     </svg>
   );
 }
 
 export function Hero() {
+  const photo = findPhoto("hero");
   return (
     <section className="relative isolate overflow-hidden" aria-label="Baltistan Technology">
-      <div className="relative min-h-[300px] sm:min-h-[340px] lg:min-h-[380px]">
-        <Panorama />
-        <div className="relative mx-auto flex min-h-[300px] max-w-7xl flex-col justify-center px-4 py-10 sm:min-h-[340px] sm:px-6 lg:min-h-[380px] lg:px-8">
+      <div className="relative min-h-[300px] sm:min-h-[360px] lg:min-h-[420px]">
+        {photo ? (
+          <>
+            <Image src={photo} alt="Skardu valley and the Karakoram mountains" fill priority sizes="100vw" className="object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-r from-white/85 via-white/40 to-transparent" />
+          </>
+        ) : (
+          <Panorama />
+        )}
+        <div className="relative mx-auto flex min-h-[300px] max-w-7xl flex-col justify-center px-4 py-10 sm:min-h-[360px] sm:px-6 lg:min-h-[420px] lg:px-8">
           <h1 className="text-[2.4rem] font-extrabold leading-tight tracking-tight text-navy sm:text-5xl lg:text-6xl">
             {site.name}
           </h1>
