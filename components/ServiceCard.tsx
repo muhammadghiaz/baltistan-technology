@@ -6,7 +6,7 @@ import { ServiceIcon } from "./ServiceIcon";
 export function ServiceCard({ service, compact = false }: { service: Service; compact?: boolean }) {
   // compact: on large screens the height follows the window so both rows fit on the first screen
   const size = compact
-    ? "aspect-[16/8] sm:aspect-[2/1] lg:aspect-auto lg:h-[clamp(120px,21vh,200px)]"
+    ? "aspect-[16/8] sm:aspect-[2/1] home-card"
     : "aspect-[16/8] sm:aspect-[2/1] lg:aspect-[16/8]";
   return (
     <Link

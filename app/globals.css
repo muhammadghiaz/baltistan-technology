@@ -25,3 +25,45 @@ body {
   outline: 3px solid var(--color-brand);
   outline-offset: 2px;
 }
+
+/* ---------- home page: banner + cards share the first screen ---------- */
+@media (min-width: 640px) {
+  .home-banner {
+    aspect-ratio: auto !important;
+    height: clamp(150px, 25vh, 320px);
+  }
+}
+@media (min-width: 1024px) {
+  .home-card {
+    aspect-ratio: auto !important;
+    /* (screen height - header - banner - paddings) / 2 rows */
+    height: clamp(105px, calc((100vh - 68px - clamp(150px, 25vh, 320px) - 52px) / 2), 220px);
+  }
+}
+
+/* ---------- banner animation (disabled for reduced-motion users) ---------- */
+.b-cloud { animation: b-drift 140s linear infinite; }
+.b-cloud.slow { animation-duration: 210s; animation-delay: -90s; }
+.b-cloud.mid { animation-duration: 170s; animation-delay: -40s; }
+.b-blades { transform-origin: 0 0; animation: b-spin 7s linear infinite; }
+.b-flow { stroke-dasharray: 26 46; animation: b-dash 3.2s linear infinite; }
+.b-net { stroke-dasharray: 5 9; animation: b-dash 2.4s linear infinite; }
+.b-pulse { transform-box: fill-box; transform-origin: center; animation: b-pulse 2.8s ease-in-out infinite; }
+.b-blink { animation: b-blink 2.6s ease-in-out infinite; }
+.b-bird { animation: b-fly 70s linear infinite; }
+.b-bird.two { animation-duration: 95s; animation-delay: -35s; }
+.b-glint { transform-box: fill-box; transform-origin: center; animation: b-twinkle 3.4s ease-in-out infinite; }
+.b-sunpulse { animation: b-sun 7s ease-in-out infinite; }
+
+@keyframes b-drift { from { transform: translateX(-420px); } to { transform: translateX(1800px); } }
+@keyframes b-spin { to { transform: rotate(360deg); } }
+@keyframes b-dash { to { stroke-dashoffset: -72; } }
+@keyframes b-pulse { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.9); opacity: .35; } }
+@keyframes b-blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@keyframes b-fly { from { transform: translate(-80px, 0); } 50% { transform: translate(800px, -14px); } to { transform: translate(1700px, 6px); } }
+@keyframes b-twinkle { 0%, 100% { transform: scale(.4); opacity: 0; } 45% { transform: scale(1); opacity: 1; } 70% { transform: scale(.6); opacity: .4; } }
+@keyframes b-sun { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .b-cloud, .b-blades, .b-flow, .b-net, .b-pulse, .b-blink, .b-bird, .b-glint, .b-sunpulse { animation: none !important; }
+}
