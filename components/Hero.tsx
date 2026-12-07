@@ -211,22 +211,35 @@ export function Hero() {
   const photo = findPhoto("hero");
   return (
     <section className="relative isolate overflow-hidden" aria-label="Baltistan Technology">
-      <div className="relative min-h-[300px] sm:min-h-[360px] lg:min-h-[420px]">
+      <div className={`relative ${photo ? "" : "min-h-[300px] sm:min-h-[360px] lg:min-h-[420px]"}`}>
         {photo ? (
+          /* The supplied banner already contains the brand name and icons,
+             so it is shown on its own; the heading stays for search engines and screen readers. */
           <>
-            <Image src={photo} alt="Skardu valley and the Karakoram mountains" fill priority sizes="100vw" className="object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-white/85 via-white/40 to-transparent" />
+            <Image
+              src={photo}
+              alt="Baltistan Technology – clean energy, renewable solutions and smart technologies in Baltistan"
+              width={702}
+              height={325}
+              priority
+              sizes="100vw"
+              className="block h-auto w-full"
+            />
+            <h1 className="sr-only">{site.name}</h1>
+            <p className="sr-only">{site.tagline}</p>
           </>
         ) : (
-          <Panorama />
+          <>
+            <Panorama />
+            <div className="relative mx-auto flex min-h-[300px] max-w-7xl flex-col justify-center px-4 py-10 sm:min-h-[360px] sm:px-6 lg:min-h-[420px] lg:px-8">
+              <h1 className="text-[2.4rem] font-extrabold leading-tight tracking-tight text-navy sm:text-5xl lg:text-6xl">
+                {site.name}
+              </h1>
+              <p className="mt-3 text-lg font-medium text-navy/90 sm:text-2xl">{site.tagline}</p>
+              <span className="mt-2 block h-1.5 w-24 rounded-full bg-brand sm:w-32" />
+            </div>
+          </>
         )}
-        <div className="relative mx-auto flex min-h-[300px] max-w-7xl flex-col justify-center px-4 py-10 sm:min-h-[360px] sm:px-6 lg:min-h-[420px] lg:px-8">
-          <h1 className="text-[2.4rem] font-extrabold leading-tight tracking-tight text-navy sm:text-5xl lg:text-6xl">
-            {site.name}
-          </h1>
-          <p className="mt-3 text-lg font-medium text-navy/90 sm:text-2xl">{site.tagline}</p>
-          <span className="mt-2 block h-1.5 w-24 rounded-full bg-brand sm:w-32" />
-        </div>
       </div>
     </section>
   );
