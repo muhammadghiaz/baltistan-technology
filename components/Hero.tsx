@@ -2,21 +2,21 @@ import Image from "next/image";
 import { site } from "@/lib/site";
 
 /**
- * Homepage banner: /public/images/banner-baltistan.webp (replace the file to change it).
+ * Homepage banner: /public/images/banner-top.webp (replace the file to change it).
  * The image always covers the whole banner area edge to edge. The picture already contains
  * the brand name, so the heading stays in the page as hidden text for search engines.
  */
 export function Hero() {
   return (
     <section className="relative isolate overflow-hidden bg-sky" aria-label="Baltistan Technology">
-      <div className="home-banner relative w-full" style={{ aspectRatio: "1144 / 324" }}>
+      <div className="home-banner relative aspect-[7/2] w-full sm:aspect-[2288/316]">
         <Image
-          src="/images/banner-baltistan.webp"
+          src="/images/banner-top.webp"
           alt="Baltistan Technology – hydropower, renewable energy and smart technologies for a sustainable Baltistan"
           fill
           priority
           sizes="100vw"
-          className="object-cover object-[50%_8%]"
+          className="object-cover object-[50%_50%]"
         />
       </div>
       <h1 className="sr-only">{site.name}</h1>

@@ -27,18 +27,12 @@ body {
 }
 
 /* ---------- home page: banner + cards share the first screen ---------- */
-/* Banner = the image's own proportions (28.3vw), capped at 45% of the window height; shows the whole logo and icon row so the
-   cards still fit; the image always covers the full area. */
-@media (min-width: 640px) {
-  .home-banner {
-    aspect-ratio: auto !important;
-    height: clamp(110px, min(25.5vw, 48vh), 520px);
-  }
-}
+/* Banner is a slim strip (7.2 : 1) so it is 13.9vw tall; the image covers it fully.
+   On large screens the cards share the remaining window height. */
 @media (min-width: 1024px) {
   .home-card {
     aspect-ratio: auto !important;
     /* (screen height - header - banner - paddings) / 2 rows */
-    height: clamp(105px, calc((100vh - 68px - clamp(110px, min(25.5vw, 48vh), 520px) - 52px) / 2), 220px);
+    height: clamp(105px, calc((100vh - 68px - 13.9vw - 52px) / 2), 230px);
   }
 }
